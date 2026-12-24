@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>DEAD DROP</title>
+<style>
+:root{--gold:#ffc400;--cyan:#83f7ff;--red:#ff3049;--green:#55e890;--ink:#07090c}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050608;color:#fff;font-family:Arial Narrow,Impact,sans-serif}
+body{display:flex;justify-content:center}button{font-family:inherit}
+#app{position:relative;width:min(100vw,480px);height:100dvh;max-height:900px;background:#07090c;overflow:hidden;touch-action:none;box-shadow:0 0 60px #000}
+#hud{position:absolute;z-index:8;left:0;right:0;top:0;height:82px;padding:7px 10px 0;background:linear-gradient(#090b10 78%,transparent);display:grid;grid-template-columns:1.1fr 1fr 40px;gap:6px}
+.stat{border-left:2px solid #303840;padding-left:6px}.stat small{display:block;color:#73808b;font-size:8px;letter-spacing:1.5px}.stat b{font-size:16px;color:var(--gold)}.stat:nth-child(2) b{color:#fff}.stat:nth-child(2) span{color:var(--cyan);font-size:9px}
+#mute{width:36px;height:36px;border-radius:50%;border:1px solid #3b4650;background:#11151b;color:#fff}
+#heatMeter{position:absolute;right:57px;top:43px;font-size:8px;letter-spacing:1px;color:#78848d}.heatPips{display:inline-flex;gap:3px}.heatPips i{width:7px;height:7px;border:1px solid var(--red);transform:skew(-12deg)}.heatPips i.on{background:var(--red);box-shadow:0 0 7px var(--red)}
+#beatWrap{grid-column:1/4;height:9px;position:relative;background:#181d24;border:1px solid #303842;overflow:hidden}
+#beatWindow{position:absolute;height:100%;background:rgba(131,247,255,.24);border-left:1px solid var(--cyan);border-right:1px solid var(--cyan)}
+#beatCursor{position:absolute;top:-2px;width:3px;height:13px;background:#fff;box-shadow:0 0 8px var(--cyan)}
+#canvasWrap{position:absolute;inset:82px 0 94px;overflow:hidden;touch-action:none}canvas{display:block;width:100%;height:100%;touch-action:none}
+#controls{position:absolute;z-index:9;bottom:0;height:94px;width:100%;background:linear-gradient(0deg,#090b10 88%,transparent);display:flex;align-items:center;justify-content:center}
+.dpad{display:grid;grid-template-columns:repeat(3,46px);grid-template-rows:repeat(2,37px);gap:4px}.dpad button{border:1px solid #39434d;background:#12171e;color:#dff;border-radius:5px}
+.dpad .up{grid-column:2}.dpad .left{grid-column:1}.dpad .down{grid-column:2}.dpad .right{grid-column:3}
+#emp{position:absolute;right:12px;bottom:12px;height:56px;width:56px;border:1px solid var(--cyan);background:#101920;color:var(--cyan);border-radius:50%;font-size:10px}
+.overlay{position:absolute;z-index:20;inset:0;background:rgba(5,7,10,.96);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
+.overlay.hidden,.modal.hidden{display:none}h1{font-size:54px;letter-spacing:-3px;margin:0;color:#e9edf1;text-shadow:4px 4px #1e2933}.tag{color:var(--red);letter-spacing:7px;font-size:10px;margin:2px 0 18px}
+.menuBtn,.modalBtn{width:min(280px,80%);min-height:48px;margin:5px;border:1px solid #53606b;background:#11161c;color:#fff;font:900 15px sans-serif;letter-spacing:1.5px}
+.menuBtn.primary{background:var(--gold);color:#090b0c;border-color:#fff2ad}.menuBtn.red{background:#381017;border-color:var(--red)}
+.modal{position:absolute;z-index:30;inset:0;background:rgba(3,4,6,.98);display:flex;flex-direction:column;align-items:center;padding:58px 14px 20px;overflow:auto}.modal h2{font-size:32px;margin:0 0 12px}.close{position:absolute;top:10px;right:12px;width:42px;height:42px;border:1px solid #555;background:#15191f;color:#fff}
+.tabs{display:flex;width:100%;position:sticky;top:-58px;background:#090b10;padding:5px 0}.tabs button{flex:1;border:1px solid #39434d;background:#15191f;color:#fff;padding:9px 3px;font-size:11px}.tabs button.on{border-color:var(--gold);color:var(--gold)}
+.card{width:min(390px,100%);border:1px solid #35404a;background:#0d1117;padding:12px;margin:7px 0;text-align:left}.card h3{margin:0 0 5px;color:var(--gold);font-size:16px}.card p{font-size:11px;color:#9ba7b1;margin:5px}.buy{float:right;border:1px solid var(--cyan);background:#102029;color:var(--cyan);padding:7px}
+.progress{height:7px;background:#222;overflow:hidden}.progress i{display:block;height:100%;background:var(--cyan)}
+#toast{position:absolute;z-index:40;left:50%;top:92px;transform:translate(-50%,0);font-size:22px;font-weight:900;text-shadow:0 0 12px currentColor;pointer-events:none;opacity:0}#toast.show{animation:toast .55s ease}@keyframes toast{0%{opacity:0}25%{opacity:1}100%{opacity:0;transform:translate(-50%,-25px)}}
+.edgeFlash{position:absolute;z-index:39;inset:82px 0 94px;box-shadow:inset 0 0 35px 12px rgba(255,30,55,.9);pointer-events:none;opacity:0}.edgeFlash.on{animation:flash .18s}@keyframes flash{50%{opacity:1}100%{opacity:0}}
+#adOverlay{position:absolute;z-index:60;inset:0;background:#050608;display:none;flex-direction:column;align-items:center;justify-content:center}.adBox{border:1px solid #555;width:82%;height:60%;display:flex;align-items:center;justify-content:center;flex-direction:column;background:radial-gradient(circle,#29303a,#08090b)}#adCount{font-size:50px;color:var(--gold)}
+#hudShop{position:absolute;z-index:9;right:7px;bottom:103px;border:1px solid var(--gold);background:rgba(17,18,22,.92);color:var(--gold);font-size:9px;padding:7px 6px}
+#hudConsumables{position:absolute;z-index:9;left:7px;bottom:103px;display:flex;gap:4px}
+#hudConsumables button{border:1px solid #59616a;background:rgba(12,15,20,.94);color:#fff;font-size:8px;padding:5px 4px}#hudConsumables button.active{border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 8px rgba(131,247,255,.35)}
+#shopCash{width:min(390px,100%);border:1px solid var(--gold);background:#18140a;color:var(--gold);text-align:center;padding:9px;font:900 16px sans-serif;margin-bottom:6px}
+#shopModal{padding-top:52px}.shopItem{clear:both}.shopItem button{float:right}.shopAction:disabled{opacity:.38;border-color:#555!important;color:#777!important}
+#tokenRevive.glow{animation:tokenGlow 1s infinite alternate}@keyframes tokenGlow{to{box-shadow:0 0 22px #83f7ff;border-color:#83f7ff}}
+#devButton{position:absolute;z-index:70;left:7px;bottom:7px;width:34px;height:24px;border:1px solid #59616a;background:rgba(8,10,14,.82);color:#96a0aa;font-size:9px;letter-spacing:1px}
+#devPanel{position:absolute;z-index:69;left:8px;bottom:38px;width:min(304px,calc(100% - 16px));max-height:70%;overflow:auto;border:1px solid #65707a;background:rgba(7,9,13,.97);box-shadow:0 8px 30px #000;padding:10px;display:none}
+#devPanel.open{display:block}#devPanel h3{margin:0 0 8px;font-size:15px;color:var(--gold);letter-spacing:2px}#devPanel .devRow{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:7px}#devPanel button{flex:1 1 88px;min-height:34px;border:1px solid #59616a;background:#151a20;color:#fff;font-size:10px}#devPanel button.on{border-color:var(--cyan);color:var(--cyan)}#devPanel .districts button{flex-basis:135px}#devPanel .danger{border-color:#6b3038!important;color:#ff8291!important}
+@media(max-height:650px){#hud{height:74px}.stat b{font-size:14px}#canvasWrap{inset:74px 0 88px}#controls{height:88px}.dpad{grid-template-columns:repeat(3,42px);grid-template-rows:repeat(2,34px)}h1{font-size:48px}}
+</style>
+</head>
+<body><div id="app">
+<button id="devButton" aria-label="Open developer test mode" hidden>DEV</button>
+<div id="devPanel" aria-label="Developer test mode">
+ <h3>DEVELOPER / TEST MODE</h3>
+ <div class="devRow">
+  <button id="devCash">+$50,000 Cash</button><button id="devSkip">Skip Level (+1 LVL)</button>
+  <button id="devGod">God Mode: OFF</button><button id="devCharges">Fill All Charges</button>
+ </div>
+ <div class="devRow districts">
+  <button data-dev-district="0">Back Alley</button><button data-dev-district="1">Downtown Bank</button>
+  <button data-dev-district="2">Rooftop Penthouse</button><button data-dev-district="3">Federal Vault</button>
+ </div>
+ <div class="devRow"><button id="devReset" class="danger">Reset Save</button></div>
+</div>
+<div id="hud">
+ <div class="stat"><small>BANKED CASH · <span id="rankHud">ROOKIE</span></small><b id="bankHud">$0</b></div>
+ <div class="stat"><small id="levelHud">LVL 1 · BAG</small><b id="bagHud">$0</b> <span id="multHud">1x</span></div>
+ <button id="mute" aria-label="Mute">♪</button>
+ <div id="heatMeter">HEAT <span class="heatPips"></span></div>
+ <div id="beatWrap"><div id="beatWindow"></div><div id="beatCursor"></div></div>
+</div>
+<div id="hudConsumables"><button id="cloakBadge">CLOAK 0</button><button id="empBadge">EMP 0</button><button id="cashPassBadge">2x CASH 0</button></div>
+<button id="hudShop">SHOP</button>
+<div id="canvasWrap"><canvas id="game"></canvas></div><div class="edgeFlash" id="flash"></div><div id="toast"></div>
+<div id="controls"><button id="emp">EMP</button><div class="dpad">
+<button class="up" data-dir="up">▲</button><button class="left" data-dir="left">◀</button><button class="down" data-dir="down">▼</button><button class="right" data-dir="right">▶</button>
+</div></div>
+<div id="start" class="overlay"><h1 id="titleLogo">DEAD DROP</h1><div class="tag">NO TRACE. NO SECOND.</div>
+<div id="rankMenu" style="margin-bottom:12px;color:var(--gold)">ROOKIE</div>
+<button class="menuBtn primary" id="startBtn">START RUN</button><button class="menuBtn" id="shopBtn">BLACK MARKET</button><button class="menuBtn" id="recordsBtn">RECORDS & CONTRACTS</button></div>
+<div id="gameOver" class="overlay hidden"><h1>BUSTED</h1><div class="tag">CONNECTION SEVERED</div><p>BAG LOST · <b id="lost" style="color:var(--red)">$0</b></p>
+<button class="menuBtn primary" id="tokenRevive">USE REVIVE TOKEN</button><button class="menuBtn" id="reviveBtn">WATCH AD: REVIVE</button><button class="menuBtn red" id="againBtn">RUN AGAIN</button></div>
+<div id="extractModal" class="overlay hidden"><h2 style="color:var(--green)">CLEAN EXTRACTION</h2><p id="extractText"></p>
+<button class="menuBtn primary" id="nextBtn">NEXT LEVEL</button><button class="menuBtn" id="shopExtract">VISIT SHOP</button></div>
+<div id="shopModal" class="modal hidden"><button class="close" data-close="shopModal">×</button><h2>BLACK MARKET</h2><div id="shopCash">BANKED CASH · $0</div>
+<div class="tabs"><button data-tab="districts" class="on">DISTRICTS</button><button data-tab="gear">GEAR</button><button data-tab="packs">SUPPLY</button></div><div id="shopContent" style="width:100%"></div></div>
+<div id="recordsModal" class="modal hidden"><button class="close" data-close="recordsModal">×</button><h2>RECORDS</h2><div id="recordsContent" style="width:100%"></div></div>
+<div id="adOverlay"><div class="adBox"><div style="letter-spacing:5px">BLACKSITE CONNECTION</div><div id="adCount">3</div><p>Simulated advertisement</p></div></div>
+</div>
+<script>
+(()=>{'use strict';
+const DEV_MODE = true;
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const canvas=$('#game'),ctx=canvas.getContext('2d'),wrap=$('#canvasWrap'),app=$('#app');
+const KEY='deadDropSaveV2';
+const districts=[
+ {name:'Back Alley',cost:0,bpm:94,color:'#ffc46b',loot:'Cash Briefcases',payout:1},
+ {name:'Downtown Bank',cost:2500,bpm:104,color:'#9bb5cc',loot:'Gold Bars',payout:1.35},
+ {name:'Rooftop Penthouse',cost:10000,bpm:114,color:'#83f7ff',loot:'Diamonds',payout:1.7},
+ {name:'Federal Vault',cost:25000,bpm:128,color:'#ff3049',loot:'Vault Crowns',payout:2.2}
+];
+const defaults={bank:0,lifetime:0,bestRun:0,bestLevel:1,bestPerfect:0,heists:0,tokens:0,cashPasses:0,empCells:0,cloakCharges:0,unlocked:[0],district:0,equippedDistrict:0,gear:{dash:0,cloak:0,emp:0,quick:0,heatSink:0,silencer:0,bag:0,extraction:0},cosmetics:{ghost:true,crimson:false,gold:false,chrome:false,kingpin:false,default:true},cosmetic:'default',ownedSkins:['default'],ownedVehicles:['van'],vehicle:'van',tracks:[0],track:0,heatMax:3,baseCashBonus:0,permanentStreak2x:false,packs:{},prestige:0,contracts:{},recordsNotified:null};
+let save;
+try{save=Object.assign({},defaults,JSON.parse(localStorage.getItem(KEY)||'{}'));save.gear={...defaults.gear,...(save.gear||{})};save.cosmetics={...defaults.cosmetics,...(save.cosmetics||{})};save.unlocked=save.unlocked||[0];save.tracks=save.tracks||[0];save.packs=save.packs||{};save.contracts=save.contracts||{};save.ownedSkins=save.ownedSkins||['default'];save.ownedVehicles=save.ownedVehicles||['van']}
+catch(e){save=JSON.parse(JSON.stringify(defaults))}
+const persist=()=>localStorage.setItem(KEY,JSON.stringify(save));
+const fmt=n=>'$'+Math.floor(n).toLocaleString();
+const rnd=(a,b)=>a+Math.random*(b-a);
+let W,H,COLS=9,ROWS=16,CELL,ox,oy;
+let running=false,busted=false,muted=false,audio,master;
+let level=1,bag=0,streakMultiplier=1,heistStreak=0,perfectStreak=0,heat=0,consecutiveCleanMoves=0,player={gx:4,gy:14},loot=[],patrols=[],extract=null;
+let started=0,beatDuration=60000/94,revived=false,spawnUntil=0,empUntil=0,empPulse=0,shake=0,particles=[],rings=[],flashUntil=0,stunUntil=0,alertUntil=0,queueDir=null,queueUntil=0,lastMoveKey=-1,perfectGlow=0,cloakUntil=0,shieldUntil=0;
+let baseStart=0,grooveStep=0;
+let devGodMode=false;
+let runCloakCharges=0,cashPassActive=false;
+const trackNames=['Midnight Alley','Downtown Bass','Neon Synthwave','Vault Pulse'];
+
+function resize(){const r=wrap.getBoundingClientRect();W=r.width;H=r.height;canvas.width=W*devicePixelRatio;canvas.height=H*devicePixelRatio;canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);CELL=Math.min(W/COLS,H/ROWS);ox=(W-COLS*CELL)/2;oy=(H-ROWS*CELL)/2}
+addEventListener('resize',resize);
+function initAudio(){if(audio)return;audio=new(window.AudioContext||window.webkitAudioContext);master=audio.createGain();master.gain.value=.22;master.connect(audio.destination);kickLoop()}
+function tone(f,d=.08,type='sine',v=.2,when=0){if(muted||!audio)return;const t=audio.currentTime+when,o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(master);o.start(t);o.stop(t+d)}
+function noise(d=.03,v=.08){if(muted||!audio)return;const b=audio.createBuffer(1,audio.sampleRate*d,audio.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(1-i/a.length);const s=audio.createBufferSource(),g=audio.createGain();s.buffer=b;g.gain.value=v;s.connect(g);g.connect(master);s.start()}
+function kick(v=.65){tone(56,.16,'sine',v);tone(90,.08,'triangle',.12)}
+function snare(){noise(.08,.11);tone(170,.06,'triangle',.08)}
+function hat(){noise(.018,.045)}
+function bass(){const notes=[55,55,65.41,49];tone(notes[grooveStep%4],.18,'triangle',.13)}
+function kickLoop(){let next=audio.currentTime+.05;const tick=()=>{if(!audio)return;const spb=60/districts[save.track||0].bpm;while(next<audio.currentTime+.12){const step=grooveStep%16; if(running&&!muted){if(step%8===0||step%8===4)kick(step%8===4?.48:.7);if(step%8===2||step%8===6)snare();if(step%4===0||step%4===2){hat();bass()}if(step===10&&save.track>=1)kick(.3)}grooveStep++;next+=spb/4}setTimeout(tick,25)};tick()}
+function mute(){muted=!muted;$('#mute').textContent=muted?'×':'♪';if(master)master.gain.value=muted?0:.22}
+
+function rank(){const n=save.lifetime;return n>=25000?'KINGPIN':n>=10000?'SYNDICATE':n>=2500?'RUNNER':n>=500?'GHOST':'ROOKIE'}
+function heatMax(){return (save.heatMax||3)+(save.gear.heatSink?1:0)+(save.packs.vault?1:0)}
+function streakClear(){return save.gear.silencer?3:4}
+function phase(now){const p=((now-started)%beatDuration+beatDuration)%beatDuration;return p/beatDuration}
+function timing(now){const d=Math.min(phase(now)*beatDuration,(1-phase(now))*beatDuration)/beatDuration; if(d<=.15)return 'PERFECT';if(d<=.35)return'GOOD';return'MISS'}
+function beatKey(now){const e=Math.max(0,now-started),q=Math.floor(e/beatDuration),p=e-q*beatDuration;return p>beatDuration-150?q+1:q}
+function toast(text,color='#83f7ff'){const t=$('#toast');t.textContent=text;t.style.color=color;t.className='';void t.offsetWidth;t.className='show'}
+function flashMiss(){const f=$('#flash');f.className='edgeFlash';void f.offsetWidth;f.className='edgeFlash on';shake=6;tone(55,.16,'square',.18);tone(43,.12,'sawtooth',.12,.025)}
+function updateHeat(){$('#heatMeter .heatPips').innerHTML='<i></i>'.repeat(heatMax());$$('#heatMeter i').forEach((p,i)=>p.className=i<heat?'on':'')}
+function addHeat(){if(devGodMode)return;heat++;updateHeat();consecutiveCleanMoves=0;if(heat>=heatMax())bust()}
+
+function spawnLoot(n=5){loot=[];for(let i=0;i<n;i++){let gx,gy;do{gx=Math.floor(Math.random()*COLS);gy=Math.floor(Math.random()*ROWS)}while((gx===player.gx&&gy===player.gy)||loot.some(q=>q.gx===gx&&q.gy===gy));loot.push({gx,gy,pulse:Math.random()*6,type:save.equippedDistrict})}}
+function spawnPatrols(){
+ patrols=[];
+ if(save.equippedDistrict===3){
+  for(let i=0;i<6;i++){
+   const axis=i%2?'h':'v';
+   let lane=axis==='h'?2+((i*3)%12):2+(i%7);
+   if(axis==='h'&&lane===player.gy)lane=lane===ROWS-2?lane-1:lane+1;
+   if(axis==='v'&&lane===player.gx)lane=lane===COLS-2?lane-1:lane+1;
+   if(i<3)patrols.push({axis,lane,pos:axis==='h'?i*2:i*2+1,dir:i%2?-1:1,speed:.42+i*.03,phase:i*1.7,kind:'laser'});
+   else patrols.push({axis,lane,pos:axis==='h'?(i*2)%COLS:(i*3)%ROWS,dir:i%2?-1:1,speed:.48+i*.025,phase:i*1.7,kind:'turret'});
+  }
+  return;
+ }
+ const count=save.equippedDistrict>=2?5:4+save.equippedDistrict;
+ for(let i=0;i<count;i++){
+  const axis=i%2?'h':'v';
+  let lane=axis==='h'?1+((i*3)%13):1+((i*2)%8);
+  if(axis==='h'&&lane===player.gy)lane=lane===ROWS-2?lane-1:lane+1;
+  if(axis==='v'&&lane===player.gx)lane=lane===COLS-2?lane-1:lane+1;
+  const pos=axis==='h'?((i*2)%COLS):((i*3)%ROWS);
+   patrols.push({axis,lane,pos,dir:i%2?-1:1,speed:(save.equippedDistrict===1?.68+i*.055:.55+i*.035)*(save.equippedDistrict===1?1.16:1),phase:i*1.7,kind:save.equippedDistrict===2&&i>=Math.ceil(count/2)?'drone':'patrol'});
+ }
+}
+function spawnExtract(){let gx,gy;do{gx=Math.floor(Math.random()*COLS);gy=Math.floor(Math.random()*ROWS)}while((gx===player.gx&&gy===player.gy)||loot.some(q=>q.gx===gx&&q.gy===gy));extract={gx,gy}}
+function resetRun(){bag=0;level=1;heistStreak=0;streakMultiplier=1;heat=0;consecutiveCleanMoves=0;perfectStreak=0;revived=false;player={gx:4,gy:14};particles=[];rings=[];extract=null;started=performance.now();baseStart=started;beatDuration=60000/districts[save.equippedDistrict].bpm;spawnUntil=performance.now()+2500;shieldUntil=0;cloakUntil=0;queueDir=null;lastMoveKey=-1;runCloakCharges=save.gear.cloak||0;cashPassActive=false;spawnLoot();spawnPatrols();spawnExtract();updateHud();updateHeat();updateConsumables()}
+function startRun(){initAudio();if(audio&&audio.state==='suspended')audio.resume();resetRun();running=true;busted=false;$('#start').classList.add('hidden');$('#gameOver').classList.add('hidden')}
+function updateHud(){const r=rank();$('#bankHud').textContent=fmt(save.bank);$('#bagHud').textContent=fmt(bag);$('#multHud').textContent=streakMultiplier.toFixed(2)+'x';$('#levelHud').textContent='LVL '+level+' · BAG · '+districts[save.equippedDistrict].name.toUpperCase();$('#rankHud').textContent=r;$('#rankMenu').textContent=r+(save.prestige?' · ★'.repeat(save.prestige):'');updateConsumables()}
+function updateConsumables(){
+ if(!$('#cloakBadge'))return;
+ $('#cloakBadge').textContent='CLOAK '+runCloakCharges;
+ $('#empBadge').textContent='EMP '+(save.empCells||0);
+ $('#cashPassBadge').textContent='2x CASH '+(save.cashPasses||0)+(cashPassActive?' ON':'');
+ $('#cloakBadge').classList.toggle('active',performance.now()<cloakUntil);
+ $('#cashPassBadge').classList.toggle('active',cashPassActive);
+ const tokenBtn=$('#tokenRevive');if(tokenBtn){tokenBtn.textContent='USE REVIVE TOKEN ('+(save.tokens||0)+' left)';tokenBtn.classList.toggle('glow',(save.tokens||0)>0);tokenBtn.style.display=(save.tokens||0)>0?'block':'none'}
+}
+
+function miss(){flashMiss();addHeat();perfectStreak=0;toast('MISS','#ff3049')}
+function move(dir,queued=false){
+ if(!running||busted)return;const now=performance.now();
+ if(!queued&&now<stunUntil)return;
+ const z=timing(now);
+ if(!queued&&z==='MISS'){queueDir=null;miss();return}
+ if(!queued&&phase(now)<.10&&timing(now)!=='MISS'){}
+ if(!queued&&phase(now)<.10){} // first/last beat share is handled by timing
+ if(!queued&&Math.min(phase(now)*beatDuration,(1-phase(now))*beatDuration)>beatDuration*.35){queueDir=null;miss();return}
+ const key=beatKey(now);if(!queued&&key===lastMoveKey){miss();return}
+ lastMoveKey=key;
+ let dx=0,dy=0;if(dir==='up')dy=-1;if(dir==='down')dy=1;if(dir==='left')dx=-1;if(dir==='right')dx=1;
+ let nx=player.gx+dx,ny=player.gy+dy;
+ if(save.gear.dash&&z==='PERFECT'){nx+=dx;ny+=dy}
+ if(nx<0||nx>=COLS||ny<0||ny>=ROWS){return}
+ player={gx:nx,gy:ny};spawnUntil=now<spawnUntil?now:spawnUntil; // any move ends spawn grace
+ spawnUntil=0;
+ if(z==='PERFECT'){perfectStreak++;streakMultiplier=(save.permanentStreak2x?2:1)+Math.min(heistStreak,4)*.25+(heistStreak>4?(heistStreak-4)*.25:0);consecutiveCleanMoves++;perfectGlow=now+260;toast('PERFECT','#83f7ff');tone(155,.08,'triangle',.18)}
+ else {consecutiveCleanMoves++;toast('GOOD','#55e890');tone(95,.07,'sine',.12)}
+ if(consecutiveCleanMoves>=streakClear()){heat=Math.max(0,heat-1);consecutiveCleanMoves=0;updateHeat()}
+ const trail=save.cosmetic==='gold'?'#ffc400':save.cosmetic==='crimson'?'#ff3049':save.cosmetic==='ghost'||save.cosmetic==='chrome'?'#83f7ff':'#55e890';
+ for(let i=0;i<5;i++)particles.push({x:(player.gx+.5)*CELL,y:(player.gy+.5)*CELL,vx:rnd(-30,30),vy:rnd(-30,30),life:1,color:z==='PERFECT'?trail:'#55e890'});
+ rings.push({x:(player.gx+.5)*CELL,y:(player.gy+.5)*CELL,r:4,life:1});
+ collect(now);checkExtract();updateHud();
+ save.bestPerfect=Math.max(save.bestPerfect,perfectStreak);save.bestLevel=Math.max(save.bestLevel,level);persist();
+}
+function collect(now){const i=loot.findIndex(q=>q.gx===player.gx&&q.gy===player.gy);if(i<0)return;const d=districts[save.equippedDistrict];let value=800*d.payout*(1+level*.18)*(1+(save.gear.bag*.15))*(1+save.baseCashBonus)*(cashPassActive?2:1);bag+=value*streakMultiplier*(1+(save.prestige*.5));loot.splice(i,1);tone(880,.12,'triangle',.25);toast('DROP +'+fmt(value*streakMultiplier),'#ffc400');if(!loot.length)spawnLoot(4)}
+function checkExtract(){if(extract&&extract.gx===player.gx&&extract.gy===player.gy){const clean=heat===0,bonus=clean?500*(1+save.gear.extraction*.25):0;const haul=bag+bonus;$('#extractModal').dataset.haul=haul;extractBank()}}
+
+function extractBank(){const haul=+$('#extractModal').dataset.haul||0;save.bank+=haul;save.lifetime+=haul;save.bestRun=Math.max(save.bestRun,haul);save.heists++;heistStreak++;streakMultiplier=heistStreak===0?1:heistStreak===1?1.25:heistStreak===2?1.5:heistStreak===3?2:2+(heistStreak-3)*.25;bag=0;persist();updateHud();$('#extractModal').classList.add('hidden');showLevelResult(haul)}
+function showLevelResult(haul){running=false;const cleanOverlay=$('#extractModal');cleanOverlay.innerHTML='<h2 style="color:var(--green)">CLEAN EXTRACTION</h2><p>'+fmt(haul)+' LOCKED TO BANK</p><button class="menuBtn primary" id="nextBtn">NEXT LEVEL (Keep '+streakMultiplier.toFixed(2)+'x Streak)</button><button class="menuBtn" id="shopExtract">VISIT SHOP</button>';cleanOverlay.classList.remove('hidden');$('#nextBtn').onclick=nextLevel;$('#shopExtract').onclick=()=>{cleanOverlay.classList.add('hidden');openShop()}}
+function nextLevel(){level++;bag=0;beatDuration=60000*(districts[save.equippedDistrict].bpm+Math.min(level-1,12)*1.8)**-1;started=performance.now();spawnUntil=performance.now()+2500;player={gx:4,gy:14};extract=null;heat=0;consecutiveCleanMoves=0;updateHeat();spawnLoot(5);spawnPatrols();spawnExtract();$('#extractModal').classList.add('hidden');running=true;updateHud()}
+
+function bust(){if(devGodMode||busted)return;busted=true;running=false;shake=18;save.bestRun=Math.max(save.bestRun,bag);save.bestLevel=Math.max(save.bestLevel,level);persist();streakMultiplier=1;heistStreak=0;$('#lost').textContent=fmt(bag);updateConsumables();setTimeout(()=>$('#gameOver').classList.remove('hidden'),350)}
+function revive(){busted=false;running=true;heat=0;updateHeat();spawnUntil=performance.now()+2500;$('#gameOver').classList.add('hidden');toast('REVIVED','#55e890')}
+function emp(){if(!running||performance.now()<empUntil)return;if((save.empCells||0)<=0){toast('NO EMP CELLS','#ff3049');return}save.empCells--;empUntil=performance.now()+beatDuration*(3+save.gear.emp*1-save.gear.quick*.25);empPulse=performance.now();rings.push({x:(player.gx+.5)*CELL,y:(player.gy+.5)*CELL,r:4+(save.gear.emp?save.gear.emp*2:0),life:1,emp:true});tone(70,.5,'sawtooth',.35);persist();updateConsumables()}
+function activateCloak(){if(!running||runCloakCharges<=0)return;runCloakCharges--;cloakUntil=performance.now()+beatDuration;persist();updateConsumables();toast('CLOAK 1 BEAT','#83f7ff')}
+function activateCashPass(){if(!running||(save.cashPasses||0)<=0||cashPassActive)return;save.cashPasses--;cashPassActive=true;persist();updateConsumables();toast('2x CASH PASS ACTIVE','#ffc400')}
+function adOverlay(cb){$('#adOverlay').style.display='flex';let n=3;$('#adCount').textContent=n;const t=setInterval(()=>{n--;$('#adCount').textContent=n>0?n:'✓';if(n<=0){clearInterval(t);setTimeout(()=>{$('#adOverlay').style.display='none';cb&&cb()},300)}},800)}
+
+function patrolScreen(p){return p.axis==='h'?{x:p.pos+.5,y:p.lane+.5,base:p.dir>0?0:Math.PI}:{x:p.lane+.5,y:p.pos+.5,base:p.dir>0?Math.PI/2:-Math.PI/2}}
+function update(dt,now){
+ if(running){
+  beatDuration=60000/(districts[save.equippedDistrict].bpm+Math.min(level-1,12)*1.8);
+  patrols.forEach(p=>{if(p.kind==='laser')return;p.pos+=p.dir*p.speed*dt/1000*(now<alertUntil?1.35:1);if(p.axis==='h'){if(p.pos>COLS-1){p.pos=COLS-1;p.dir=-1}if(p.pos<0){p.pos=0;p.dir=1}}else{if(p.pos>ROWS-1){p.pos=ROWS-1;p.dir=-1}if(p.pos<0){p.pos=0;p.dir=1}}});
+  checkSight(now);
+  if(queueDir&&now<=queueUntil){const d=queueDir,diff=Math.min(phase(now)*beatDuration,(1-phase(now))*beatDuration);if(diff<=beatDuration*.15||diff<=beatDuration*.35){queueDir=null;move(d,true)}} else if(queueDir&&now>queueUntil)queueDir=null;
+ }
+ particles.forEach(p=>{p.x+=p.vx*dt/1000;p.y+=p.vy*dt/1000;p.life-=dt/650});particles=particles.filter(p=>p.life>0);
+ rings.forEach(r=>{r.r+=dt*.22;r.life-=dt/650});rings=rings.filter(r=>r.life>0);shake*=.88;
+}
+function checkSight(now){
+ if(devGodMode||now<empUntil||now<spawnUntil||now<cloakUntil)return;
+ const px=(player.gx+.5)*CELL,py=(player.gy+.5)*CELL;
+ for(const p of patrols){
+  if(p.kind==='laser'){
+   const beat=Math.floor((now-started)/beatDuration)%4;
+   if((beat===1||beat===3)&&(p.axis==='h'?Math.abs(p.lane-player.gy)<.38:Math.abs(p.lane-player.gx)<.38))bust();
+   continue;
+  }
+  const s=patrolScreen(p),cx=s.x*CELL,cy=s.y*CELL,base=s.base+Math.sin(now/(save.equippedDistrict===1?650:430)+p.phase)*(save.equippedDistrict===1?.85:.65),ang=Math.atan2(py-cy,px-cx),d=((ang-base+Math.PI*3)%(Math.PI*2))-Math.PI,dist=Math.hypot(px-cx,py-cy);
+  if(dist<CELL*(p.kind==='drone'?2.6:3.2)&&Math.abs(d)<(p.kind==='drone'?(.50):(save.equippedDistrict===1?.42:.34)))bust();
+  if(p.axis==='h'?(Math.abs(p.pos-player.gx)<.38&&Math.abs(p.lane-player.gy)<.38):(Math.abs(p.pos-player.gy)<.38&&Math.abs(p.lane-player.gx)<.38))bust();
+ }
+}
+
+function drawDistrictFloor(dist,now){
+ if(dist===0){
+  ctx.fillStyle='#1a1c22';ctx.fillRect(ox,oy,COLS*CELL,ROWS*CELL);
+  ctx.save();ctx.strokeStyle='rgba(255,205,61,.22)';ctx.lineWidth=Math.max(2,CELL*.09);ctx.setLineDash([CELL*.55,CELL*.45]);
+  ctx.beginPath();ctx.moveTo(ox+COLS*CELL*.5,oy);ctx.lineTo(ox+COLS*CELL*.5,oy+ROWS*CELL);ctx.stroke();ctx.setLineDash([]);ctx.restore();
+  ctx.fillStyle='rgba(8,9,12,.7)';
+  [[2,3],[7,6],[4,12],[1,14]].forEach(([x,y])=>{ctx.beginPath();ctx.ellipse(ox+(x+.5)*CELL,oy+(y+.5)*CELL,CELL*.36,CELL*.28,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#343840';ctx.lineWidth=2;ctx.stroke()});
+  ctx.save();ctx.strokeStyle='rgba(170,198,220,.18)';ctx.lineWidth=1;for(let i=0;i<28;i++){const x=(i*113+now*.026)%(W+30)-15,y=(i*59+now*.12)%(H+30)-15;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-4,y+12);ctx.stroke()}ctx.restore();
+ }else if(dist===1){
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){ctx.fillStyle=(x+y)%2===0?'#1e2836':'#293648';ctx.fillRect(ox+x*CELL,oy+y*CELL,CELL-.8,CELL-.8);ctx.fillStyle='rgba(220,231,224,.045)';ctx.fillRect(ox+x*CELL,oy+y*CELL,CELL*.12,CELL)}
+  ctx.strokeStyle='#71869a';ctx.lineWidth=1.5;ctx.strokeRect(ox,oy,COLS*CELL,ROWS*CELL);
+  ctx.save();ctx.globalAlpha=.16;ctx.fillStyle='#dce6e8';ctx.transform(1,.18,0,1,0,0);ctx.fillRect(ox,oy+ROWS*CELL*.12,COLS*CELL,CELL*.7);ctx.restore();
+ }else if(dist===2){
+  ctx.fillStyle='#090d18';ctx.fillRect(ox,oy,COLS*CELL,ROWS*CELL);
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){ctx.fillStyle=(x+y)%2?'#111827':'#12131d';ctx.fillRect(ox+x*CELL+1,oy+y*CELL+1,CELL-2,CELL-2);ctx.strokeStyle=(x+y)%2?'rgba(255,54,201,.24)':'rgba(69,239,255,.22)';ctx.strokeRect(ox+x*CELL+2,oy+y*CELL+2,CELL-4,CELL-4)}
+  ctx.save();ctx.globalAlpha=.24;ctx.strokeStyle='#65efff';ctx.beginPath();ctx.moveTo(ox,oy+ROWS*CELL*.5);ctx.lineTo(ox+COLS*CELL,oy+ROWS*CELL*.35);ctx.stroke();ctx.strokeStyle='#ff36c9';ctx.beginPath();ctx.moveTo(ox,oy+ROWS*CELL*.72);ctx.lineTo(ox+COLS*CELL,oy+ROWS*CELL*.57);ctx.stroke();ctx.restore();
+ }else{
+  ctx.fillStyle='#252a31';ctx.fillRect(ox,oy,COLS*CELL,ROWS*CELL);
+  ctx.save();ctx.strokeStyle='rgba(210,220,228,.12)';ctx.lineWidth=1;
+  for(let y=0;y<ROWS;y++){ctx.beginPath();ctx.moveTo(ox,oy+y*CELL+((y%2)*3));ctx.lineTo(ox+COLS*CELL,oy+y*CELL+((y%2)*3));ctx.stroke()}
+  ctx.restore();
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){ctx.fillStyle=(x+y)%2?'rgba(255,255,255,.018)': 'rgba(0,0,0,.025)';ctx.fillRect(ox+x*CELL,oy+y*CELL,CELL,CELL)}
+  [[0,0],[COLS-1,0],[0,ROWS-1],[COLS-1,ROWS-1]].forEach(([x,y])=>{ctx.fillStyle='#d5d9dc';ctx.beginPath();ctx.arc(ox+(x+.5)*CELL,oy+(y+.5)*CELL,Math.max(2,CELL*.07),0,Math.PI*2);ctx.fill()});
+  ctx.save();ctx.globalAlpha=.12+Math.sin(now/380)*.06;ctx.fillStyle='#ff3049';ctx.fillRect(ox,oy,COLS*CELL,ROWS*CELL);ctx.restore();
+ }
+}
+
+function drawDistrictBorders(dist,now){
+ if(dist===0){
+  ctx.fillStyle='#101116';ctx.fillRect(0,0,W,Math.max(5,oy));ctx.fillRect(0,oy+ROWS*CELL,W,Math.max(5,H-(oy+ROWS*CELL)));
+  ctx.fillStyle='#2b2520';for(let x=0;x<W;x+=22){ctx.fillRect(x,0,18,oy*.55);ctx.fillRect(x,oy+ROWS*CELL+oy*.45,18,oy*.55)}
+  ctx.fillStyle='rgba(255,177,75,.16)';[ox+CELL*.8,ox+COLS*CELL-CELL*.8].forEach(x=>{const g=ctx.createRadialGradient(x,oy,0,x,oy,CELL*2.6);g.addColorStop(0,'rgba(255,179,73,.28)');g.addColorStop(1,'rgba(255,179,73,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,oy,CELL*2.6,0,Math.PI*2);ctx.fill()});
+ }else if(dist===1){
+  ctx.fillStyle='#92703a';ctx.fillRect(0,0,W,Math.max(5,oy));ctx.fillRect(0,oy+ROWS*CELL,W,Math.max(5,H-(oy+ROWS*CELL)));ctx.fillStyle='#1b232d';
+  for(let x=0;x<W;x+=CELL*1.5){ctx.fillRect(x,0,CELL*.18,oy);ctx.fillRect(x,oy+ROWS*CELL,CELL*.18,oy)}
+  ctx.fillStyle='#b99a58';ctx.fillRect(0,0,W,4);ctx.fillRect(0,H-4,W,4);
+ }else if(dist===2){
+  ctx.fillStyle='#050713';ctx.fillRect(0,0,W,Math.max(5,oy));ctx.fillRect(0,oy+ROWS*CELL,W,Math.max(5,H-(oy+ROWS*CELL)));
+  ctx.save();ctx.fillStyle='rgba(65,105,190,.12)';for(let i=0;i<28;i++){const x=(i*37)%W,y=(i*19)%Math.max(1,oy);ctx.fillRect(x,y,1+(i%3),2+(i%5))}ctx.restore();
+  ctx.strokeStyle='#65efff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,oy);ctx.lineTo(W,oy);ctx.moveTo(0,oy+ROWS*CELL);ctx.lineTo(W,oy+ROWS*CELL);ctx.stroke();
+  ctx.strokeStyle='#ff36c9';ctx.beginPath();ctx.moveTo(0,oy+2);ctx.lineTo(W,oy+2);ctx.stroke();
+ }else{
+  ctx.fillStyle='#15171b';ctx.fillRect(0,0,W,Math.max(5,oy));ctx.fillRect(0,oy+ROWS*CELL,W,Math.max(5,H-(oy+ROWS*CELL)));
+  ctx.fillStyle='#d5a900';ctx.fillRect(0,0,W,Math.min(10,oy));ctx.fillRect(0,oy+ROWS*CELL,W,Math.min(10,oy));
+  ctx.save();ctx.strokeStyle='#17191d';ctx.lineWidth=8;ctx.setLineDash([18,12]);ctx.beginPath();ctx.moveTo(0,oy*.5);ctx.lineTo(W,oy*.5);ctx.moveTo(0,oy+ROWS*CELL+oy*.5);ctx.lineTo(W,oy+ROWS*CELL+oy*.5);ctx.stroke();ctx.setLineDash([]);ctx.restore();
+  ctx.fillStyle=(Math.floor(now/420)%2)?'#ff3049':'#5b111a';for(let x=20;x<W;x+=52){ctx.beginPath();ctx.arc(x,oy*.45,3,0,Math.PI*2);ctx.fill()}
+ }
+}
+
+function draw(now){
+ ctx.save();ctx.translate(rnd(-shake,shake),rnd(-shake,shake));
+ const dist=save.equippedDistrict;
+ ctx.fillStyle=['#07090c','#080d12','#090718','#090a0d'][dist];ctx.fillRect(-20,-20,W+40,H+40);
+ drawDistrictBorders(dist,now);
+ drawDistrictFloor(dist,now);
+ ctx.save();ctx.beginPath();ctx.rect(ox,oy,COLS*CELL,ROWS*CELL);ctx.clip();
+ ctx.strokeStyle=dist===3?'rgba(255,52,73,.23)':dist===1?'rgba(208,220,220,.12)':dist===2?'rgba(101,239,255,.15)':'rgba(140,170,190,.09)';
+ ctx.lineWidth=1;ctx.beginPath();for(let x=0;x<=COLS;x++){ctx.moveTo(ox+x*CELL,oy);ctx.lineTo(ox+x*CELL,oy+ROWS*CELL)}for(let y=0;y<=ROWS;y++){ctx.moveTo(ox,oy+y*CELL);ctx.lineTo(ox+COLS*CELL,oy+y*CELL)}ctx.stroke();ctx.restore();
+ if(running){ctx.save();ctx.fillStyle='rgba(131,247,255,.08)';ctx.strokeStyle='rgba(131,247,255,.42)';[[0,-1],[0,1],[-1,0],[1,0]].forEach(([dx,dy])=>{const gx=player.gx+dx,gy=player.gy+dy;if(gx>=0&&gx<COLS&&gy>=0&&gy<ROWS){ctx.fillRect(ox+gx*CELL+3,oy+gy*CELL+3,CELL-6,CELL-6);ctx.strokeRect(ox+gx*CELL+3.5,oy+gy*CELL+3.5,CELL-7,CELL-7)}});ctx.restore()}
+ if(extract){ctx.save();ctx.translate(ox+(extract.gx+.5)*CELL,oy+(extract.gy+.5)*CELL);ctx.shadowBlur=18;ctx.shadowColor='#55e890';ctx.fillStyle='rgba(85,232,144,.2)';ctx.beginPath();ctx.arc(0,0,CELL*.42,0,Math.PI*2);ctx.fill();drawExtractionVehicle(save.vehicle,CELL);ctx.restore()}
+ loot.forEach(b=>drawLoot(ox+(b.gx+.5)*CELL,oy+(b.gy+.5)*CELL,CELL,b.type,now));
+ drawPatrols(now);rings.forEach(r=>{ctx.save();ctx.globalAlpha=r.life;ctx.strokeStyle=r.emp?'#68efff':'#83f7ff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(ox+r.x,oy+r.y,r.r,0,Math.PI*2);ctx.stroke();ctx.restore()});
+ particles.forEach(p=>{ctx.globalAlpha=p.life;ctx.fillStyle=p.color;ctx.fillRect(p.x-2,p.y-2,4,4)});ctx.globalAlpha=1;
+ drawOperative(ox+(player.gx+.5)*CELL,oy+(player.gy+.5)*CELL,CELL,now);
+ if(now<empPulse+900){const age=(now-empPulse)/900;ctx.save();ctx.globalAlpha=1-age;ctx.strokeStyle='#68efff';ctx.lineWidth=4;ctx.beginPath();ctx.arc(W/2,H/2,age*Math.max(W,H)*.8,0,Math.PI*2);ctx.stroke();ctx.restore()}
+ ctx.restore();
+ const ph=phase(now),cursor=$('#beatCursor'),win=$('#beatWindow');cursor.style.left=(ph*100)+'%';win.style.left=(42)+'%';win.style.width='16%';win.style.opacity=(ph<.15||ph>.85)?'1':'.14';
+}
+function drawLoot(x,y,size,type,now){ctx.save();ctx.translate(x,y);ctx.shadowBlur=14;ctx.shadowColor=['#ffc400','#f0d27a','#83f7ff','#ff3049'][type];if(type===0||type===1){ctx.fillStyle=type?'#d8bd67':'#ffc400';ctx.fillRect(-size*.22,-size*.13,size*.44,size*.26);ctx.fillStyle='#fff1a5';ctx.fillRect(-size*.16,-size*.09,size*.32,size*.18)}else{ctx.fillStyle=type===3?'#d92845':'#79efff';ctx.beginPath();ctx.moveTo(0,-size*.25);ctx.lineTo(size*.22,-size*.05);ctx.lineTo(0,size*.25);ctx.lineTo(-size*.22,-size*.05);ctx.closePath();ctx.fill()}ctx.restore()}
+function skinColor(){return save.cosmetic==='ghost'?'#83f7ff':save.cosmetic==='crimson'?'#ff3049':save.cosmetic==='gold'?'#ffc400':save.cosmetic==='chrome'?'#dce6ed':'#26343d'}
+function drawOperative(x,y,size,now){ctx.save();ctx.translate(x,y);if(now<spawnUntil){const p=.8+Math.sin(now/180)*.12;ctx.scale(p,p);ctx.strokeStyle='rgba(104,239,255,.72)';ctx.lineWidth=2;ctx.shadowBlur=12;ctx.shadowColor='#68efff';ctx.beginPath();ctx.arc(0,0,size*.38,0,Math.PI*2);ctx.stroke()}ctx.fillStyle='#111820';ctx.beginPath();ctx.ellipse(0,size*.1,size*.19,size*.27,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#9baab0';ctx.beginPath();ctx.arc(0,-size*.16,size*.105,0,Math.PI*2);ctx.fill();ctx.fillStyle=skinColor();ctx.shadowBlur=save.cosmetic==='default'?0:8;ctx.shadowColor=skinColor();ctx.fillRect(-size*.16,-size*.02,size*.32,size*.22);ctx.restore()}
+function drawExtractionVehicle(vehicle,size){
+ ctx.fillStyle=vehicle==='supercar'?'#17191d':vehicle==='suv'?'#30384a':'#1b2d25';ctx.strokeStyle=vehicle==='supercar'?'#dce6ed':vehicle==='suv'?'#aeb8c5':'#55e890';ctx.lineWidth=vehicle==='suv'?2:1;
+ if(vehicle==='van'){ctx.fillRect(-size*.28,-size*.12,size*.56,size*.24);ctx.fillStyle='#55e890';ctx.fillRect(-size*.21,-size*.08,size*.42,size*.16)}
+ else if(vehicle==='suv'){ctx.beginPath();ctx.roundRect(-size*.32,-size*.15,size*.64,size*.30,3);ctx.fill();ctx.stroke();ctx.fillStyle='#91a7c0';ctx.fillRect(-size*.12,-size*.11,size*.24,size*.18)}
+ else{ctx.beginPath();ctx.moveTo(-size*.34,size*.12);ctx.lineTo(-size*.22,-size*.08);ctx.lineTo(size*.22,-size*.08);ctx.lineTo(size*.34,size*.12);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#65efff';ctx.fillRect(-size*.18,-size*.05,size*.36,size*.04)}
+ ctx.fillStyle='#090a0c';ctx.beginPath();ctx.arc(-size*.22,size*.17,size*.07,0,Math.PI*2);ctx.arc(size*.22,size*.17,size*.07,0,Math.PI*2);ctx.fill();
+}
+function drawPatrols(now){
+ const dist=save.equippedDistrict;
+ ctx.save();ctx.beginPath();ctx.rect(ox,oy,COLS*CELL,ROWS*CELL);ctx.clip();
+ for(const p of patrols){
+  if(p.kind==='laser'){
+   const beat=Math.floor((now-started)/beatDuration)%4,firing=beat===1||beat===3;
+   const charging=beat===0||beat===2;
+   ctx.save();
+   const vertical=p.axis==='v';
+   const laneCenter=(p.lane+.5)*CELL;
+   ctx.strokeStyle=firing?'rgba(255,28,48,.95)':charging?'rgba(255,90,45,.38)':'rgba(255,28,48,.12)';
+   ctx.shadowBlur=firing?18:charging?8:2;ctx.shadowColor='#ff3049';ctx.lineWidth=firing?3:charging?2:1;
+   ctx.beginPath();
+   if(vertical){ctx.moveTo(ox+laneCenter,oy);ctx.lineTo(ox+laneCenter,oy+ROWS*CELL)}
+   else{ctx.moveTo(ox,oy+(p.lane+.5)*CELL);ctx.lineTo(ox+COLS*CELL,oy+(p.lane+.5)*CELL)}
+   ctx.stroke();
+   ctx.fillStyle=firing?'#fff':'#ff3049';
+   if(vertical){ctx.fillRect(ox+laneCenter-CELL*.16,oy-CELL*.05,CELL*.32,CELL*.1);ctx.fillRect(ox+laneCenter-CELL*.16,oy+ROWS*CELL-CELL*.05,CELL*.32,CELL*.1)}
+   else{ctx.fillRect(ox-CELL*.05,oy+(p.lane+.5)*CELL-CELL*.16,CELL*.1,CELL*.32);ctx.fillRect(ox+COLS*CELL-CELL*.05,oy+(p.lane+.5)*CELL-CELL*.16,CELL*.1,CELL*.32)}
+   ctx.restore();
+   continue;
+  }
+  const s=patrolScreen(p),base=s.base+Math.sin(now/(dist===1?430:650)+p.phase)*(dist===1?.65:.85),x=ox+s.x*CELL,y=oy+s.y*CELL;
+  ctx.save();ctx.translate(x,y);ctx.rotate(base);
+  ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,CELL*(dist===2?2.6:3.2),-.42,.42);ctx.closePath();
+  ctx.fillStyle=now<empUntil?'rgba(104,239,255,.025)':dist===1?'rgba(185,220,255,.12)':dist===2?(p.kind==='drone'?'rgba(255,54,201,.12)':'rgba(101,239,255,.09)'):'rgba(255,220,150,.13)';
+  ctx.fill();ctx.restore();
+  ctx.save();ctx.translate(x,y);ctx.rotate(p.kind==='drone'?now/900:base);
+  if(p.kind==='drone'||dist===3){
+   ctx.shadowBlur=12;ctx.shadowColor=p.kind==='drone'?(Math.floor(now/180)%2?'#ff36c9':'#65efff'):'#ff3049';
+   ctx.strokeStyle=p.kind==='drone'? '#65efff':'#bfc7cc';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,CELL*.28,0,Math.PI*2);ctx.stroke();
+   ctx.fillStyle='#171c27';ctx.beginPath();ctx.arc(0,0,CELL*.17,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle=Math.floor(now/160)%2?'#ff36c9':'#65efff';ctx.beginPath();ctx.arc(0,0,CELL*.055,0,Math.PI*2);ctx.fill();
+   ctx.restore();continue;
+  }
+  if(dist===1){
+   ctx.fillStyle='#11151b';ctx.shadowBlur=8;ctx.shadowColor='#9bb0c2';ctx.beginPath();ctx.roundRect(-CELL*.25,-CELL*.34,CELL*.5,CELL*.68,2);ctx.fill();
+   ctx.fillStyle='#c5d1da';ctx.fillRect(-CELL*.19,-CELL*.24,CELL*.38,CELL*.13);ctx.fillStyle='#111';
+   ctx.fillRect(-CELL*.29,-CELL*.22,CELL*.08,CELL*.44);ctx.fillStyle=now<empUntil?'#68efff':'#d7efff';ctx.fillRect(CELL*.18,-CELL*.25,CELL*.07,CELL*.5);
+  }else{
+   ctx.fillStyle='#20272e';ctx.shadowBlur=8;ctx.shadowColor='#89aab5';ctx.beginPath();ctx.roundRect(-CELL*.23,-CELL*.34,CELL*.46,CELL*.68,3);ctx.fill();
+   ctx.fillStyle='#79a7b3';ctx.fillRect(CELL*.08,-CELL*.24,CELL*.11,CELL*.48);ctx.fillStyle='#e7e2ba';ctx.fillRect(CELL*.18,-CELL*.23,CELL*.025,CELL*.16);ctx.fillRect(CELL*.18,CELL*.07,CELL*.025,CELL*.16);
+   ctx.fillStyle=now<empUntil?'#27343a':(Math.floor(now/260+p.phase)%2?'#ff3049':'#347fff');ctx.fillRect(-CELL*.08,-CELL*.035,CELL*.16,CELL*.07);ctx.fillRect(-CELL*.08,CELL*.035,CELL*.16,CELL*.07);
+  }
+  ctx.restore();
+ }
+ ctx.restore();
+}
+let prev=performance.now();function loop(now){const dt=Math.min(32,now-prev);prev=now;update(dt,now);draw(now);requestAnimationFrame(loop)}requestAnimationFrame(loop);
+
+// Controls
+$$('[data-dir]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();move(b.dataset.dir)}));
+addEventListener('keydown',e=>{if(DEV_MODE&&e.key.toLowerCase()==='d'){e.preventDefault();toggleDevPanel();return}let k={ArrowUp:'up',w:'up',W:'up',ArrowDown:'down',s:'down',S:'down',ArrowLeft:'left',a:'left',A:'left',ArrowRight:'right'}[e.key];if(!DEV_MODE&&(e.key==='d'||e.key==='D'))k='left';if(k){e.preventDefault();move(k)}});
+let touch=null,touchHandled=false;
+wrap.addEventListener('touchstart',e=>{e.preventDefault();touch=e.changedTouches[0];touchHandled=false},{passive:false});
+wrap.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+wrap.addEventListener('touchcancel',()=>{touch=null},{passive:true});
+wrap.addEventListener('touchend',e=>{e.preventDefault();if(!touch||touchHandled)return;touchHandled=true;const t=e.changedTouches[0],dx=t.clientX-touch.clientX,dy=t.clientY-touch.clientY;if(Math.abs(dx)<30&&Math.abs(dy)<30){const r=wrap.getBoundingClientRect(),x=t.clientX-r.left,y=t.clientY-r.top,gx=Math.floor((x-ox)/CELL),gy=Math.floor((y-oy)/CELL);if(Math.abs(gx-player.gx)+Math.abs(gy-player.gy===0?0:gy-player.gy)===1){if(gx===player.gx-1)move('left');else if(gx===player.gx+1)move('right');else if(gy===player.gy-1)move('up');else if(gy===player.gy+1)move('down')}}else{const d=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');const now=performance.now();if(timing(now)==='MISS'){queueDir=d;queueUntil=now+beatDuration*.35}else move(d)}touch=null},{passive:false});
+
+$('#mute').onclick=mute;$('#startBtn').onclick=startRun;$('#againBtn').onclick=()=>{$('#gameOver').classList.add('hidden');startRun()};
+$('#reviveBtn').onclick=()=>adOverlay(revive);
+$('#tokenRevive').onclick=()=>{if(save.tokens>0){save.tokens--;persist();revive()}else toast('NO TOKENS','#ff3049')};
+$('#emp').onclick=emp;$('#nextBtn').onclick=nextLevel;
+$('#shopExtract').onclick=()=>{$('#extractModal').classList.add('hidden');openShop()};
+$('#shopBtn').onclick=openShop;
+$('#hudShop').onclick=openShop;
+$('#cloakBadge').onclick=activateCloak;
+$('#empBadge').onclick=emp;
+$('#cashPassBadge').onclick=activateCashPass;
+$$('[data-close]').forEach(b=>b.onclick=()=>$('#'+b.dataset.close).classList.add('hidden'));
+$('#recordsBtn').onclick=openRecords;
+
+function openShop(){renderShop('districts');$('#shopModal').classList.remove('hidden');$('#shopCash').textContent='BANKED CASH · '+fmt(save.bank)}
+$$('[data-tab]').forEach(b=>b.onclick=()=>{ $$('[data-tab]').forEach(x=>x.classList.remove('on'));b.classList.add('on');renderShop(b.dataset.tab)});
+function renderShop(tab){
+ const c=$('#shopContent');c.innerHTML='';$('#shopCash').textContent='BANKED CASH · '+fmt(save.bank);
+ if(tab==='districts'){
+  districts.forEach((d,i)=>{
+   const owned=i===0||save.unlocked.includes(i),equipped=save.equippedDistrict===i;
+   const label=i===0?(equipped?'EQUIPPED':'EQUIP'):(owned?(equipped?'EQUIPPED':'EQUIP'):(save.bank>=d.cost?'UNLOCK — '+fmt(d.cost):'NEED '+fmt(d.cost)));
+   c.insertAdjacentHTML('beforeend','<div class="card shopItem"><h3>'+d.name+' · '+(i===0?'FREE':fmt(d.cost))+'</h3><p>'+d.loot+' · '+d.bpm+' BPM</p><button class="buy shopAction" data-district="'+i+'" '+((!i&&equipped)||(owned&&equipped)||(i&&!owned&&save.bank<d.cost)?'disabled':'')+'>'+label+'</button></div>');
+  });
+  c.querySelectorAll('[data-district]').forEach(b=>b.onclick=()=>{const i=+b.dataset.district,owned=i===0||save.unlocked.includes(i);if(owned){save.equippedDistrict=i;save.track=i}else if(save.bank>=districts[i].cost){save.bank-=districts[i].cost;save.unlocked.push(i);save.tracks.push(i);save.equippedDistrict=i;save.track=i}else return;persist();updateHud();renderShop(tab)});
+ }
+ if(tab==='gear'){
+  const gearDefs=[['dash','Dash Boot',[600,1500,3500],'2-tile PERFECT hop'],['cloak','Stealth Cloak',[800,2000],'Cloak charges per run'],['emp','EMP Overcharge',[750,1800],'Wider/longer EMP'],['heatSink','Heat Sink',[1200,3000],'Adds max Heat strike']];
+  gearDefs.forEach(([k,name,costs,desc])=>{const level=save.gear[k]||0,max=level>=costs.length;const cost=max?0:costs[level];c.insertAdjacentHTML('beforeend','<div class="card shopItem"><h3>'+name+' · Lv '+level+'</h3><p>'+desc+'</p><button class="buy shopAction" data-gear="'+k+'" '+(max||save.bank<cost?'disabled':'')+'>'+ (max?'MAXED':'BUY — '+fmt(cost))+'</button></div>')});
+  c.insertAdjacentHTML('beforeend','<h3 style="color:var(--gold);margin-top:14px">OPERATIVE SKINS & TRAILS</h3>');
+  [['default','Default',0],['ghost','Ghost Cyan',500],['crimson','Crimson Viper',1200],['gold','Gold Syndicate',4000]].forEach(([k,name,cost])=>{
+   const owned=k==='default'||save.ownedSkins.includes(k),equipped=save.cosmetic===k;
+   const disabled=(owned&&equipped)||(!owned&&save.bank<cost)?'disabled':'';
+   c.insertAdjacentHTML('beforeend','<div class="card shopItem"><h3>'+name+'</h3><p>'+ (k==='default'?'Free':fmt(cost))+'</p><button class="buy shopAction" data-skin="'+k+'" '+disabled+'>'+ (equipped?'EQUIPPED':owned?'EQUIP':'BUY — '+fmt(cost))+'</button></div>');
+  });
+  c.insertAdjacentHTML('beforeend','<h3 style="color:var(--gold);margin-top:14px">EXTRACTION VEHICLES</h3>');
+  [['van','Van',0],['suv','Armored SUV',1500],['supercar','Matte Supercar',5000]].forEach(([k,name,cost])=>{
+   const owned=k==='van'||save.ownedVehicles.includes(k),equipped=save.vehicle===k;
+   const disabled=(owned&&equipped)||(!owned&&save.bank<cost)?'disabled':'';
+   c.insertAdjacentHTML('beforeend','<div class="card shopItem"><h3>'+name+'</h3><p>'+ (cost?'$'+cost.toLocaleString():'Free')+'</p><button class="buy shopAction" data-vehicle="'+k+'" '+disabled+'>'+ (equipped?'EQUIPPED':owned?'EQUIP':'BUY — '+fmt(cost))+'</button></div>');
+  });
+  c.querySelectorAll('[data-gear]').forEach(b=>b.onclick=()=>{const k=b.dataset.gear,costs={dash:[600,1500,3500],cloak:[800,2000],emp:[750,1800],heatSink:[1200,3000]}[k],level=save.gear[k]||0,cost=costs[level];if(level>=costs.length||save.bank<cost)return;save.bank-=cost;save.gear[k]=level+1;persist();updateHud();renderShop(tab)});
+  c.querySelectorAll('[data-skin]').forEach(b=>b.onclick=()=>{const k=b.dataset.skin,cost={ghost:500,crimson:1200,gold:4000}[k]||0,owned=k==='default'||save.ownedSkins.includes(k);if(!owned){if(save.bank<cost)return;save.bank-=cost;save.ownedSkins.push(k)}save.cosmetic=k;persist();updateHud();renderShop(tab)});
+  c.querySelectorAll('[data-vehicle]').forEach(b=>b.onclick=()=>{const k=b.dataset.vehicle,cost={suv:1500,supercar:5000}[k]||0,owned=k==='van'||save.ownedVehicles.includes(k);if(!owned){if(save.bank<cost)return;save.bank-=cost;save.ownedVehicles.push(k)}save.vehicle=k;persist();updateHud();renderShop(tab)});
+ }
+ if(tab==='packs'){
+  [['starter','Crew Starter','2.99','10 Revive / 10 2x Cash / 10 EMP · +15% Base Cash'],['syndicate','Syndicate Pack','4.99','25 Revive / 25 2x Cash / 25 EMP · 2x Streak · Gold skin'],['vault','Vault Boss','9.99','60 Revive / 60 2x Cash / 60 EMP · +1 Heat · all cosmetics']].forEach(p=>{
+   c.insertAdjacentHTML('beforeend','<div class="card shopItem"><h3>'+p[1]+' · DEMO $'+p[2]+'</h3><p>'+p[3]+'</p><button class="buy" data-pack="'+p[0]+'">'+(save.packs[p[0]]?'OWNED / DEMO':'ACTIVATE DEMO')+'</button></div>');
+  });
+  c.querySelectorAll('[data-pack]').forEach(b=>b.onclick=()=>{const p=b.dataset.pack;if(save.packs[p])return toast('DEMO PACK ALREADY OWNED','#55e890');save.packs[p]=true;if(p==='starter'){save.tokens+=10;save.cashPasses+=10;save.empCells+=10;save.baseCashBonus=.15}if(p==='syndicate'){save.tokens+=25;save.cashPasses+=25;save.empCells+=25;save.permanentStreak2x=true;save.ownedSkins.push('gold')}  if(p==='vault'){save.tokens+=60;save.cashPasses+=60;save.empCells+=60;['ghost','crimson','gold','chrome','kingpin'].forEach(k=>{if(!save.ownedSkins.includes(k))save.ownedSkins.push(k)});['suv','supercar'].forEach(k=>{if(!save.ownedVehicles.includes(k))save.ownedVehicles.push(k)})}persist();updateHud();renderShop(tab);toast('DEMO PACK ACTIVATED','#55e890')});
+ }
+}
+function dateKey(){const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+function openRecords(){const c=$('#recordsContent');const day=dateKey(),seed=[...day].reduce((a,x)=>a+x.charCodeAt(0),0);c.innerHTML='<div class="card"><h3>'+rank()+(save.prestige?' · ★'.repeat(save.prestige):'')+'</h3><p>Lifetime Banked '+fmt(save.lifetime)+' · Prestige +'+save.prestige*50+'% cash</p>'+('<button class="buy" id="prestigeBtn">PRESTIGE</button>' )+'</div>'+
+ '<div class="card"><h3>PERSONAL RECORDS</h3><p>Best Run: '+fmt(save.bestRun)+'<br>Highest Level: '+save.bestLevel+'<br>Longest Perfect: '+save.bestPerfect+'<br>Heists Cleared: '+save.heists+'<br>Lifetime Cash: '+fmt(save.lifetime)+'</p></div>';
+ const goals=['Extract 3 times with 0 Heat strikes','Hit a 12-beat Perfect streak','Bank $2,500 in one session'];for(let i=0;i<3;i++){const n=(seed+i*7)%goals.length,done=save.contracts[day]?.[i]?.claimed||false;c.insertAdjacentHTML('beforeend','<div class="card"><h3>DAILY CONTRACT '+(i+1)+'</h3><p>'+goals[n]+'</p><div class="progress"><i style="width:'+((done?100:((seed+i*11)%85)))+'%"></i></div><button class="buy" data-contract="'+i+'">'+(done?'CLAIMED':'CLAIM')+'</button></div>')}
+ c.querySelectorAll('[data-contract]').forEach(b=>b.onclick=()=>{save.contracts[day]=save.contracts[day]||{};if(save.contracts[day][b.dataset.contract]?.claimed)return;save.contracts[day][b.dataset.contract]={claimed:true};save.bank+=2500;save.tokens++;persist();updateHud();openRecords();toast('CONTRACT +$2,500','#55e890')});
+ c.querySelector('#prestigeBtn').onclick=()=>{if(!save.unlocked.includes(3)||save.equippedDistrict<3)return toast('UNLOCK VAULT FIRST','#ff3049');save.prestige++;save.bank=0;save.unlocked=[0];save.equippedDistrict=0;save.district=0;save.gear={...defaults.gear};save.cosmetics={...defaults.cosmetics,kingpin:true};save.cosmetic='kingpin';persist();updateHud();openRecords();toast('PRESTIGE ★','#ffc400')};
+ $('#recordsModal').classList.remove('hidden');
+}
+
+function toggleDevPanel(){if(!DEV_MODE)return;$('#devPanel').classList.toggle('open')}
+function devJumpDistrict(i){
+ initAudio();if(audio&&audio.state==='suspended')audio.resume();
+ save.equippedDistrict=i;save.track=i;
+ if(!save.unlocked.includes(i))save.unlocked.push(i);
+ if(!save.tracks.includes(i))save.tracks.push(i);
+ persist();level=1;resetRun();running=true;busted=false;
+ $('#start').classList.add('hidden');$('#gameOver').classList.add('hidden');$('#extractModal').classList.add('hidden');$('#shopModal').classList.add('hidden');$('#recordsModal').classList.add('hidden');
+ updateHud();toast(districts[i].name.toUpperCase(),'#83f7ff');
+}
+if(DEV_MODE){
+ $('#devButton').hidden=false;
+ $('#devButton').onclick=toggleDevPanel;
+ $('#devCash').onclick=()=>{save.bank+=50000;persist();updateHud();toast('+ $50,000','#55e890')};
+ $('#devSkip').onclick=()=>{$('#start').classList.add('hidden');$('#extractModal').classList.add('hidden');nextLevel();toast('LEVEL '+level,'#83f7ff')};
+ $('#devGod').onclick=()=>{devGodMode=!devGodMode;heat=0;updateHeat();const b=$('#devGod');b.textContent='God Mode: '+(devGodMode?'ON':'OFF');b.classList.toggle('on',devGodMode);toast(devGodMode?'GOD MODE ON':'GOD MODE OFF','#83f7ff')};
+ $('#devCharges').onclick=()=>{save.tokens+=10;save.cashPasses+=10;save.empCells+=10;persist();toast('CHARGES FILLED','#55e890')};
+ $$('[data-dev-district]').forEach(b=>b.onclick=()=>devJumpDistrict(+b.dataset.devDistrict));
+ $('#devReset').onclick=()=>{localStorage.removeItem(KEY);location.reload()};
+ let titleTaps=0,titleTimer=0;
+ $('#titleLogo').addEventListener('pointerdown',()=>{titleTaps++;clearTimeout(titleTimer);titleTimer=setTimeout(()=>titleTaps=0,650);if(titleTaps>=3){titleTaps=0;toggleDevPanel()}});
+}
+resize();updateHud();
+})();
+</script>
+</body>
+</html>
